@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JobDay</title>
+<meta name="claude:search" content="JobDay est un prototype en français où un étudiant essaie un métier pendant une journée. Il choisit un domaine et une date, réserve, simule l’accord de l’entreprise, se prépare puis donne son avis. Les données sont fictives.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f7f5;--ink:#10302a;--box:#fff;--acc:#08705c;--on:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1f1b;--ink:#e4f3ee;--box:#16302a;--acc:#5fd3b5;--on:#06231c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1f1b;--ink:#e4f3ee;--box:#16302a;--acc:#5fd3b5;--on:#06231c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 Sora,system-ui,sans-serif}
+main{max-width:40rem;margin:auto;padding:2rem 1rem}
+h1{font-size:clamp(2rem,9vw,3.2rem);line-height:1.1;margin:0 0 .5rem}
+h2{font-size:1.2rem;margin:2rem 0 .5rem}
+.card{background:var(--box);border-left:6px solid var(--acc);border-radius:.5rem;padding:1rem;margin:.75rem 0}
+label{display:block;margin:.6rem 0 .2rem}
+select,input,textarea{width:100%;font:inherit;color:inherit;background:var(--box);border:1px solid var(--acc);border-radius:.4rem;padding:.55rem}
+button{font:inherit;font-weight:700;background:var(--acc);color:var(--on);border:0;border-radius:.4rem;padding:.6rem 1rem;margin-top:.75rem;cursor:pointer}
+small{display:block}
+h1,main>p{animation:in .9s ease-out both}
+main>p{animation-delay:.25s}
+.card{animation:in .6s ease-out both;transition:transform .3s,box-shadow .3s}
+.card:nth-child(2){animation-delay:.15s}
+.card:hover{transform:translateY(-4px);box-shadow:0 10px 24px #0003}
+button{transition:transform .2s}button:hover{transform:scale(1.05)}button:active{transform:scale(.96)}
+@keyframes in{from{opacity:0;transform:translateY(1.5rem)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Un jour avant de choisir</h1>
+<p>Essayez un métier pendant une journée avec un professionnel.</p>
+<small>Prototype de démonstration : entreprises fictives, aucune demande n’est réellement envoyée.</small>
+
+<h2>Trouver un métier</h2>
+<label for="dom">Ce qui vous intéresse</label>
+<select id="dom"><option>Données</option><option>Marketing</option><option>Développement</option><option>Gestion de projet</option></select>
+<label for="date">Date souhaitée</label>
+<input id="date" type="date">
+<button id="go">Voir les propositions</button>
+<div id="res" aria-live="polite"></div>
+
+<h2>Mes journées</h2>
+<div id="mine"></div>
+</main>
+<script>
+const J=[
+["Données","Analyste BI","DataNova, Tunis"],["Données","Data analyst","Chiffres&Co, Ariana"],
+["Marketing","Community manager","Studio Yasmine, Tunis"],["Marketing","Chargé de marketing digital","Medina Shop, Sousse"],
+["Développement","Développeur web","CodeBey, Ben Arous"],["Développement","Testeur logiciel","QualiSoft, Tunis"],
+["Gestion de projet","Chef de projet junior","Atlas Conseil, Tunis"],["Gestion de projet","Consultant","Cap Sud, Sfax"]];
+const KEY="jobday";let L=[];
+try{L=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const $=i=>document.getElementById(i);
+function el(tag,text,parent){const n=document.createElement(tag);if(text)n.textContent=text;parent.appendChild(n);return n}
+function btn(text,parent,fn){el("button",text,parent).onclick=fn}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){}draw()}
+$("date").min=new Date(Date.now()+864e5).toISOString().slice(0,10);
+$("go").onclick=()=>{
+const r=$("res");r.textContent="";
+const d=$("date").value;
+if(!d||d<$("date").min){el("p","Choisissez une date à partir de demain.",r);return}
+J.filter(j=>j[0]===$("dom").value).forEach(j=>{
+const c=el("div","",r);c.className="card";el("b",j[1],c);el("small",j[2]+", le "+d,c);
+btn("Demander cette journée",c,()=>{L.push({m:j[1],e:j[2],d,s:0});r.textContent="";el("p","Demande ajoutée à « Mes journées ».",r);save()})})};
+function draw(){
+const m=$("mine");m.textContent="";
+if(!L.length)el("p","Aucune journée pour l’instant. Choisissez un métier ci-dessus.",m);
+L.forEach((x,i)=>{
+const c=el("div","",m);c.className="card";el("b",x.m,c);el("small",x.e+", le "+x.d,c);
+if(x.s===0){el("p","En attente de l’accord de l’entreprise.",c);btn("Simuler l’accord",c,()=>{x.s=1;save()})}
+else if(x.s===1){
+el("p","Accepté. Trois questions à poser :",c);
+const u=el("ul","",c);["À quoi ressemble une journée type ?","Quelle compétence vous manquait au début ?","Qu’est-ce qui est le plus difficile ?"].forEach(q=>el("li",q,u));
+el("label","Après la journée, ce métier vous convient-il ?",c);
+const n=el("select","",c);["Oui","Peut-être","Non"].forEach(o=>el("option",o,n));
+el("label","Votre avis",c);const t=el("textarea","",c);
+btn("Enregistrer mon avis",c,()=>{x.s=2;x.n=n.value;x.a=t.value;save()})}
+else el("p","Verdict : "+x.n+(x.a?". "+x.a:""),c);
+btn("Retirer",c,()=>{L.splice(i,1);save()})})}
+draw();
+</script>
+</body>
+</html>
